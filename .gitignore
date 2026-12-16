@@ -1,0 +1,6 @@
+certs/
+panel-out/
+*.zip
+*.key
+*.crt
+*.pem

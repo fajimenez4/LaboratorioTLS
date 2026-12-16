@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+host="${1:?uso: handshake <sitio> [opciones de openssl, ej. -tls1_2]}"
+shift
+openssl s_client -connect "$host:443" -servername "$host" -CAfile /certs/root.crt -brief "$@" </dev/null

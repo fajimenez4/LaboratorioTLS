@@ -1,0 +1,30 @@
+PREPARACION (una sola vez, PowerShell como Administrador)
+  Add-Content C:\Windows\System32\drivers\etc\hosts "127.0.0.1 banco-andino.test clinica-vidaplus.test tienda-express.test"
+  cd C:\lab-tls
+  docker compose up -d --build
+  docker compose ps
+  certutil -addstore -f Root C:\lab-tls\certs\root.crt
+
+ENTRAR AL AUDITOR
+  docker compose exec auditor bash
+
+DEMO (dentro del auditor, en este orden)
+  auditar
+  handshake banco-andino
+  handshake banco-andino -tls1_2
+  handshake tienda-express -tls1 -cipher AES128-SHA
+  handshake banco-andino -tls1
+  cadena banco-andino
+  cadena tienda-express
+  captura
+  testssl --fast --color 0 tienda-express:443
+
+URLS EN BRAVE
+  https://banco-andino.test            http://banco-andino.test
+  https://clinica-vidaplus.test:8444   http://clinica-vidaplus.test:8081
+  https://tienda-express.test:8445     http://tienda-express.test:8082
+  http://localhost:8000                (panel de auditoria)
+
+LIMPIEZA
+  docker compose down
+  certutil -delstore Root "Demo Root CA"

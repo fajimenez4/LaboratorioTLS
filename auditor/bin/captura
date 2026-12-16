@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+sniff() {
+  local host="$1" port="$2" out="$3"
+  tcpdump -l -A -s0 -i eth0 "host $host and tcp port $port" > "$out" 2>/dev/null &
+  echo $! > /tmp/tcpdump.pid
+  sleep 1
+}
+stop() {
+  sleep 1
+  kill -INT "$(cat /tmp/tcpdump.pid)" 2>/dev/null
+  wait 2>/dev/null
+}
+DATOS='usuario=ana.perez&clave=Secreta123'
+
+echo "== 1) Login por HTTP en tienda-express (sin cifrar) =="
+sniff tienda-express 80 /tmp/http.txt
+curl -s -o /dev/null -d "$DATOS" http://tienda-express/login
+stop
+echo "Lo que ve un atacante en la red:"
+grep -a -E "POST /login|usuario=|clave=" /tmp/http.txt | sed 's/^/    /'
+echo
+
+echo "== 2) Login por HTTPS en banco-andino (cifrado) =="
+sniff banco-andino 443 /tmp/https.txt
+curl -sk -o /dev/null -d "$DATOS" https://banco-andino/login
+stop
+echo "Busqueda de 'clave=' y 'Secreta123' en la captura: $(grep -a -c -E 'clave=|Secreta123' /tmp/https.txt) coincidencias"
+echo "Lo que ve un atacante (primeras lineas de datos de aplicacion):"
+grep -a -v -E "^[0-9:.]+ IP|^$" /tmp/https.txt | head -6 | cat -v | cut -c1-90 | sed 's/^/    /'

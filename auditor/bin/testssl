@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+export TESTSSL_INSTALL_DIR=/opt/testssl
+exec /opt/testssl/testssl.sh "$@"

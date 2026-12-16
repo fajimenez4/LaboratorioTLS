@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+host="${1:?uso: cadena <sitio>}"
+openssl s_client -connect "$host:443" -servername "$host" -CAfile /certs/root.crt -showcerts </dev/null 2>&1 \
+  | grep -E "^ *[0-9] s:|^ *i:|Verify return code|depth="

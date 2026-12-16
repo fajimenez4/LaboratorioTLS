@@ -1,0 +1,25 @@
+server {
+    listen 80;
+    server_name _;
+    return 301 https://$host:${BANCO_HTTPS_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+    absolute_redirect off;
+
+    ssl_certificate     /certs/banco-andino.fullchain.crt;
+    ssl_certificate_key /certs/banco-andino.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    ssi on;
+
+    location = /login { return 303 /bienvenido.html; }
+}

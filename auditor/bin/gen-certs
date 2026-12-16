@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /certs
+if [ -f root.crt ] && [ -f tienda-express.crt ]; then
+  echo "Certificados ya existen en /certs, no se regeneran"
+  exit 0
+fi
+rm -f ./*.crt ./*.key ./*.csr ./*.srl
+
+openssl req -x509 -newkey rsa:4096 -nodes -keyout root.key -out root.crt -days 3650 -sha256 \
+  -subj "/O=Laboratorio TLS/CN=Demo Root CA" \
+  -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
+
+openssl req -newkey rsa:3072 -nodes -keyout inter.key -out inter.csr \
+  -subj "/O=Laboratorio TLS/CN=Demo Intermediate CA"
+openssl x509 -req -in inter.csr -CA root.crt -CAkey root.key -CAcreateserial -out inter.crt \
+  -days 1825 -sha256 \
+  -extfile <(printf "basicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n")
+
+leaf() {
+  local name="$1" org="$2" sans="$3"
+  openssl req -newkey rsa:2048 -nodes -keyout "$name.key" -out "$name.csr" -subj "/O=$org/CN=$name"
+  openssl x509 -req -in "$name.csr" -CA inter.crt -CAkey inter.key -CAcreateserial -out "$name.crt" \
+    -days 365 -sha256 \
+    -extfile <(printf "basicConstraints=CA:FALSE\nsubjectAltName=%s\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n" "$sans")
+  cat "$name.crt" inter.crt > "$name.fullchain.crt"
+}
+
+leaf banco-andino "Banco Andino S.A." "DNS:banco-andino,DNS:banco-andino.test,DNS:localhost"
+leaf clinica-vidaplus "Clinica VidaPlus" "DNS:clinica-vidaplus,DNS:clinica-vidaplus.test,DNS:localhost"
+
+faketime '2023-01-01 00:00:00' openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout tienda-express.key -out tienda-express.crt -days 30 -sha256 \
+  -subj "/O=Tienda Express/CN=tienda-express" \
+  -addext "subjectAltName=DNS:tienda-express,DNS:tienda-express.test,DNS:localhost"
+
+rm -f ./*.csr ./*.srl
+chmod 644 ./*.crt ./*.key
+echo "Certificados generados:"
+ls -1 /certs
